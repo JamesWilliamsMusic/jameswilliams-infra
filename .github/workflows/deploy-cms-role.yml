@@ -1,0 +1,26 @@
+name: Deploy production CMS role
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+  id-token: write
+concurrency: production-cms-role
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+      - run: npm ci
+      - run: npm test -- --runInBand
+      - uses: aws-actions/configure-aws-credentials@v5
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          aws-region: ${{ secrets.AWS_REGION }}
+      - name: Deploy only the production CMS role
+        run: npx cdk deploy WebinyDeployRole-Prod --exclusively --require-approval never

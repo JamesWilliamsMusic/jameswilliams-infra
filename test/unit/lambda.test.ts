@@ -70,3 +70,18 @@ describe('Lambda Function', () => {
     });
   });
 });
+
+test('production stack preserves web runtime configuration across CDK deployments', () => {
+  const stack = new InfraStack(new cdk.App(), 'Production', {
+    env: { account: devConfig.account, region: 'ap-southeast-2' },
+    config: { ...devConfig, envName: 'prod', region: 'ap-southeast-2' },
+  });
+  const functions = Template.fromStack(stack).findResources('AWS::Lambda::Function');
+  const runtime = Object.values(functions).find(f => f.Properties.PackageType === 'Image')!;
+  const settings = runtime.Properties.Environment.Variables;
+  expect(Object.keys(settings)).toHaveLength(15);
+  expect(settings.CONTACT_RECIPIENT_EMAIL).toBe('{{resolve:ssm:/jameswilliams/prod/ses/contact-recipient-email}}');
+  expect(settings.WEBINY_API_TOKEN).toMatch(/^\{\{resolve:secretsmanager:/);
+  expect(settings.RECAPTCHA_SECRET_KEY).toMatch(/^\{\{resolve:secretsmanager:/);
+  expect(Object.values(settings)).not.toContain('');
+});

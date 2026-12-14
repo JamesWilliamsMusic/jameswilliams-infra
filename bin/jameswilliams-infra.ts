@@ -78,8 +78,9 @@ new SsmParamsStack(app, 'SsmParams-Prod', {
 // ──────────────────────────────────────────────────────────────
 new SesDomainStack(app, 'SesDomain', {
   env: { account: ACCOUNT, region: REGION },
-  domainName: 'jameswilliamsmusic.com',
-  hostedZoneId: 'Z0707417X1MX9LVEEQHS',
+  // This shared stack owns .store. The verified .com sender is managed separately.
+  domainName: 'jameswilliamsmusic.store',
+  hostedZoneId: 'Z012204411K3MGAHA7WEM',
 });
 
 // ──────────────────────────────────────────────────────────────

@@ -83,16 +83,31 @@ export class InfraStack extends cdk.Stack {
       memorySize: config.lambdaMemorySize,
       timeout: cdk.Duration.seconds(config.lambdaTimeout),
       role: lambdaRole,
-      environment: {
-        NODE_ENV: config.envName === 'prod' ? 'production' : 'development',
+      // Match the web deployment so a stack update does not discard runtime settings.
+      environment: config.envName === 'prod' ? {
+        NODE_ENV: 'production',
+        COGNITO_REGION: config.region,
+        COOKIE_SECURE: 'true',
+        WEBINY_API_URL: '{{resolve:ssm:/jameswilliams/prod/webiny/api-url}}',
+        WEBINY_API_TOKEN: '{{resolve:secretsmanager:jameswilliams/prod/webiny/api-token:SecretString}}',
+        RECAPTCHA_SECRET_KEY: '{{resolve:secretsmanager:jameswilliams/prod/recaptcha/secret-key:SecretString}}',
+        COGNITO_USER_POOL_ID: '{{resolve:ssm:/jameswilliams/prod/cognito/user-pool-id}}',
+        COGNITO_CLIENT_ID: '{{resolve:ssm:/jameswilliams/prod/cognito/client-id}}',
+        FAN_PREFERENCES_TABLE: '{{resolve:ssm:/jameswilliams/prod/dynamodb/fan-preferences-table}}',
+        FAN_DELETION_AUDIT_TABLE: '{{resolve:ssm:/jameswilliams/prod/dynamodb/fan-deletion-audit-table}}',
+        KMS_KEY_ARN: '{{resolve:ssm:/jameswilliams/prod/kms/fan-data-key-arn}}',
+        SES_FROM_EMAIL: '{{resolve:ssm:/jameswilliams/prod/ses/from-email}}',
+        CONTACT_RECIPIENT_EMAIL: '{{resolve:ssm:/jameswilliams/prod/ses/contact-recipient-email}}',
+        COOKIE_DOMAIN: '{{resolve:ssm:/jameswilliams/prod/cookie-domain}}',
+        NEXT_PUBLIC_APP_URL: '{{resolve:ssm:/jameswilliams/prod/app-url}}',
+      } : {
+        NODE_ENV: 'development',
         WEBINY_API_URL: '',
         WEBINY_API_TOKEN: '',
         SES_FROM_EMAIL: config.domainName
           ? `noreply@${config.domainName}`
           : 'jameswilliamsmusic@gmail.com',
-        CONTACT_RECIPIENT_EMAIL: config.envName === 'prod'
-          ? 'contact@jameswilliamsmusic.com'
-          : 'jameswilliamsmusic@gmail.com',
+        CONTACT_RECIPIENT_EMAIL: 'jameswilliamsmusic@gmail.com',
       },
     });
 

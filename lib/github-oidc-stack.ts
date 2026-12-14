@@ -81,6 +81,20 @@ export class GitHubOidcStack extends cdk.Stack {
       maxSessionDuration: cdk.Duration.hours(1),
     });
 
+    // Docker checks for existing manifests while pushing an image.
+    webRole.addToPolicy(new iam.PolicyStatement({
+      effect: iam.Effect.ALLOW,
+      actions: ['ecr:BatchGetImage'],
+      resources: ['dev', 'prod'].map(stage =>
+        this.formatArn({
+          service: 'ecr',
+          resource: 'repository',
+          resourceName: stage + '-music-portfolio',
+          arnFormat: cdk.ArnFormat.SLASH_RESOURCE_NAME,
+        })
+      ),
+    }));
+
     webRole.addToPolicy(new iam.PolicyStatement({
       effect: iam.Effect.ALLOW,
       actions: [

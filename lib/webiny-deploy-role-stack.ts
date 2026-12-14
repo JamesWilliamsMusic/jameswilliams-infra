@@ -66,7 +66,9 @@ export class WebinyDeployRoleStack extends cdk.Stack {
         oidcProvider.openIdConnectProviderArn,
         {
           StringLike: {
-            'token.actions.githubusercontent.com:sub': `repo:${webinyRepo}:*`,
+            'token.actions.githubusercontent.com:sub': envName === 'prod'
+              ? `repo:${webinyRepo}:ref:refs/heads/main`
+              : `repo:${webinyRepo}:*`,
           },
           StringEquals: {
             'token.actions.githubusercontent.com:aud': 'sts.amazonaws.com',

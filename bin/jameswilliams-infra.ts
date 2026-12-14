@@ -50,7 +50,7 @@ new WebinyDeployRoleStack(app, 'WebinyDeployRole-Dev', {
 
 new WebinyDeployRoleStack(app, 'WebinyDeployRole-Prod', {
   env: { account: ACCOUNT, region: REGION },
-  webinyRepo: 'JamesWilliamsMusic/jameswilliams-webiny',
+  webinyRepo: 'JamesWilliamsMusic/jameswilliams-cms',
   envName: 'prod',
 });
 

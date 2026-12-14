@@ -90,7 +90,9 @@ export class InfraStack extends cdk.Stack {
         SES_FROM_EMAIL: config.domainName
           ? `noreply@${config.domainName}`
           : 'jameswilliamsmusic@gmail.com',
-        CONTACT_RECIPIENT_EMAIL: 'jameswilliamsmusic@gmail.com',
+        CONTACT_RECIPIENT_EMAIL: config.envName === 'prod'
+          ? 'contact@jameswilliamsmusic.com'
+          : 'jameswilliamsmusic@gmail.com',
       },
     });
 

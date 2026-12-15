@@ -40,6 +40,22 @@ jobs:
         if: github.event_name == 'push'
         run: npx cdk deploy --all --context env=dev --require-approval never
 
+      - name: Verify the preview certificate export before updating CloudFront
+        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+        run: |
+          set -euo pipefail
+          key=/cdk/exports/dev-music-portfolio/devcertuseast1RefSiteCertificate38C247F62166599D
+          cert=$(aws cloudformation describe-stacks --region us-east-1 --stack-name dev-cert --query "Stacks[0].Outputs[?OutputKey=='CertificateArn'].OutputValue | [0]" --output text)
+          aws acm describe-certificate --region us-east-1 --certificate-arn "$cert" --output json |
+            jq -e '.Certificate | .Status == "ISSUED" and (.SubjectAlternativeNames | sort == ["dev.jameswilliamsmusic.com","dev.jameswilliamsmusic.store"])' >/dev/null
+          current=$(aws ssm get-parameter --region ap-southeast-2 --name "$key" --query Parameter.Value --output text)
+          if [[ "$current" != "$cert" ]]; then
+            # Repair only the obsolete, unconsumed single-host certificate export.
+            [[ "$current" == "arn:aws:acm:us-east-1:986995923840:certificate/a799f879-3714-4fda-aa95-aaffc996f0fa" ]]
+            [[ "$(aws ssm list-tags-for-resource --region ap-southeast-2 --resource-type Parameter --resource-id "$key" --query 'length(TagList)' --output text)" == 0 ]]
+            aws ssm put-parameter --region ap-southeast-2 --name "$key" --type String --value "$cert" --overwrite
+          fi
+
       - name: Deploy only preview DNS, certificate and distribution
         if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
         run: npx cdk deploy dev-cert dev-music-portfolio --exclusively --context env=dev --require-approval never

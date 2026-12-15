@@ -444,7 +444,7 @@ export class WebinyDeployRoleStack extends cdk.Stack {
         actions: [
           'ec2:DescribeAvailabilityZones', 'ec2:DescribeVpcs', 'ec2:DescribeVpcAttribute',
           'ec2:DescribeSubnets', 'ec2:DescribeRouteTables', 'ec2:DescribeInternetGateways',
-          'ec2:DescribeNatGateways', 'ec2:DescribeAddresses', 'ec2:DescribeTags',
+          'ec2:DescribeNatGateways', 'ec2:DescribeAddresses', 'ec2:DescribeAddressesAttribute', 'ec2:DescribeTags',
           'ec2:DescribeNetworkInterfaces', 'ec2:DescribeSecurityGroups',
         ],
         resources: ['*'],
@@ -464,6 +464,111 @@ export class WebinyDeployRoleStack extends cdk.Stack {
           'natgateway/nat-0d783c421894969d2',
           'route-table/rtb-01cfe8148c3c7b51d',
         ].map(id => `arn:aws:ec2:ap-southeast-2:${this.account}:${id}`),
+      }));
+
+      // Keep metadata lookups and deployment tags scoped to production CMS resources.
+      const metadata = new iam.ManagedPolicy(this, 'ProductionCmsMetadata', {
+        roles: [this.deployRole],
+      });
+      metadata.addStatements(new iam.PolicyStatement({
+        actions: [
+          's3:GetBucketWebsite',
+          's3:GetBucketVersioning',
+          's3:GetBucketLogging',
+          's3:GetReplicationConfiguration',
+          's3:GetEncryptionConfiguration',
+          's3:GetBucketRequestPayment',
+          's3:GetBucketObjectLockConfiguration',
+          's3:GetBucketOwnershipControls',
+          's3:GetAccelerateConfiguration',
+          's3:GetBucketCORS',
+          's3:GetBucketNotification',
+          's3:GetBucketPolicyStatus',
+        ],
+        resources: [
+          `arn:aws:s3:::wby-admin-app-7227d56`,
+          `arn:aws:s3:::wby-fm-bucket-151df17`,
+        ],
+      }));
+      metadata.addStatements(new iam.PolicyStatement({
+        actions: [
+          'iam:ListRoleTags',
+        ],
+        resources: [
+          `arn:aws:iam::${this.account}:role/wby-api-lambda-role-24ce1d8`,
+          `arn:aws:iam::${this.account}:role/wby-apiGatewayLoggingRole-8a4f0df`,
+          `arn:aws:iam::${this.account}:role/wby-background-task-event-role-83e7323`,
+          `arn:aws:iam::${this.account}:role/wby-background-task-sfn-role-7686acd`,
+          `arn:aws:iam::${this.account}:role/wby-iot-authorizer-lambda-role-bac80a3`,
+          `arn:aws:iam::${this.account}:role/wby-scheduler-resolver-invoke-role-ec9ce57`,
+        ],
+      }));
+      metadata.addStatements(new iam.PolicyStatement({
+        actions: [
+          'iam:ListPolicyTags',
+          'iam:TagPolicy',
+          'iam:UntagPolicy',
+        ],
+        resources: [
+          `arn:aws:iam::${this.account}:policy/wby-ApiGraphqlLambdaPolicy-4149530`,
+          `arn:aws:iam::${this.account}:policy/wby-background-task-event-policy-f18321b`,
+          `arn:aws:iam::${this.account}:policy/wby-background-task-sfn-policy-1616392`,
+          `arn:aws:iam::${this.account}:policy/wby-background-task-step-function-policy-e0147ba`,
+          `arn:aws:iam::${this.account}:policy/wby-scheduler-resolver-control-policy-da8d64f`,
+          `arn:aws:iam::${this.account}:policy/wby-websocket-api-lambda-policy-31baec2`,
+        ],
+      }));
+      metadata.addStatements(new iam.PolicyStatement({
+        actions: [
+          'iot:DescribeAuthorizer',
+          'iot:ListTagsForResource',
+          'iot:TagResource',
+          'iot:UntagResource',
+        ],
+        resources: [
+          `arn:aws:iot:ap-southeast-2:${this.account}:authorizer/wby-watch-command-iot-authorizer-3d0837a`,
+        ],
+      }));
+      metadata.addStatements(new iam.PolicyStatement({
+        actions: [
+          'lambda:GetFunctionCodeSigningConfig',
+          'lambda:GetFunctionConcurrency',
+          'lambda:GetRuntimeManagementConfig',
+        ],
+        resources: [
+          `arn:aws:lambda:ap-southeast-2:${this.account}:function:wby-background-task-52eeeda`,
+          `arn:aws:lambda:ap-southeast-2:${this.account}:function:wby-fm-download-cf783dd`,
+          `arn:aws:lambda:ap-southeast-2:${this.account}:function:wby-graphql-b388e21`,
+          `arn:aws:lambda:ap-southeast-2:${this.account}:function:wby-watch-command-iot-authorizer-d9ca262`,
+        ],
+      }));
+      metadata.addStatements(new iam.PolicyStatement({
+        actions: [
+          'events:ListTagsForResource',
+          'events:UntagResource',
+        ],
+        resources: [
+          `arn:aws:events:ap-southeast-2:${this.account}:rule/wby-empty-trash-bin-event-rule-e328b54`,
+          `arn:aws:events:ap-southeast-2:${this.account}:rule/wby-event-bus-933f6a5/wby-background-task-event-rule-8dfc586`,
+        ],
+      }));
+      metadata.addStatements(new iam.PolicyStatement({
+        actions: [
+          'events:ListTagsForResource',
+          'events:UntagResource',
+        ],
+        resources: [
+          `arn:aws:events:ap-southeast-2:${this.account}:event-bus/wby-event-bus-933f6a5`,
+        ],
+      }));
+      metadata.addStatements(new iam.PolicyStatement({
+        actions: [
+          'cloudfront:UntagResource',
+        ],
+        resources: [
+          `arn:aws:cloudfront::${this.account}:distribution/E2QF7QIWN06X4L`,
+          `arn:aws:cloudfront::${this.account}:distribution/E2T8GZPPM2D7ZT`,
+        ],
       }));
     }
 

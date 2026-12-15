@@ -1,6 +1,7 @@
 name: Deploy to Dev
 
 on:
+  workflow_dispatch:
   push:
     branches:
       - main
@@ -36,4 +37,9 @@ jobs:
         run: npm test
 
       - name: CDK Deploy
+        if: github.event_name == 'push'
         run: npx cdk deploy --all --context env=dev --require-approval never
+
+      - name: Deploy only preview DNS, certificate and distribution
+        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+        run: npx cdk deploy dev-cert dev-music-portfolio --exclusively --context env=dev --require-approval never

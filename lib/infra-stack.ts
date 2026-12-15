@@ -4,6 +4,8 @@ import * as lambda from 'aws-cdk-lib/aws-lambda';
 import * as iam from 'aws-cdk-lib/aws-iam';
 import * as apigw from 'aws-cdk-lib/aws-apigatewayv2';
 import * as apigwIntegrations from 'aws-cdk-lib/aws-apigatewayv2-integrations';
+import * as route53 from 'aws-cdk-lib/aws-route53';
+import { CloudFrontTarget } from 'aws-cdk-lib/aws-route53-targets';
 import * as cloudfront from 'aws-cdk-lib/aws-cloudfront';
 import * as origins from 'aws-cdk-lib/aws-cloudfront-origins';
 import * as acm from 'aws-cdk-lib/aws-certificatemanager';
@@ -84,30 +86,26 @@ export class InfraStack extends cdk.Stack {
       timeout: cdk.Duration.seconds(config.lambdaTimeout),
       role: lambdaRole,
       // Match the web deployment so a stack update does not discard runtime settings.
-      environment: config.envName === 'prod' ? {
+      environment: {
         NODE_ENV: 'production',
         COGNITO_REGION: config.region,
         COOKIE_SECURE: 'true',
-        WEBINY_API_URL: '{{resolve:ssm:/jameswilliams/prod/webiny/api-url}}',
-        WEBINY_API_TOKEN: '{{resolve:secretsmanager:jameswilliams/prod/webiny/api-token:SecretString}}',
-        RECAPTCHA_SECRET_KEY: '{{resolve:secretsmanager:jameswilliams/prod/recaptcha/secret-key:SecretString}}',
-        COGNITO_USER_POOL_ID: '{{resolve:ssm:/jameswilliams/prod/cognito/user-pool-id}}',
-        COGNITO_CLIENT_ID: '{{resolve:ssm:/jameswilliams/prod/cognito/client-id}}',
-        FAN_PREFERENCES_TABLE: '{{resolve:ssm:/jameswilliams/prod/dynamodb/fan-preferences-table}}',
-        FAN_DELETION_AUDIT_TABLE: '{{resolve:ssm:/jameswilliams/prod/dynamodb/fan-deletion-audit-table}}',
-        KMS_KEY_ARN: '{{resolve:ssm:/jameswilliams/prod/kms/fan-data-key-arn}}',
-        SES_FROM_EMAIL: '{{resolve:ssm:/jameswilliams/prod/ses/from-email}}',
-        CONTACT_RECIPIENT_EMAIL: '{{resolve:ssm:/jameswilliams/prod/ses/contact-recipient-email}}',
-        COOKIE_DOMAIN: '{{resolve:ssm:/jameswilliams/prod/cookie-domain}}',
-        NEXT_PUBLIC_APP_URL: '{{resolve:ssm:/jameswilliams/prod/app-url}}',
-      } : {
-        NODE_ENV: 'development',
-        WEBINY_API_URL: '',
-        WEBINY_API_TOKEN: '',
-        SES_FROM_EMAIL: config.domainName
-          ? `noreply@${config.domainName}`
-          : 'jameswilliamsmusic@gmail.com',
-        CONTACT_RECIPIENT_EMAIL: 'jameswilliamsmusic@gmail.com',
+        WEBINY_API_URL: `{{resolve:ssm:/jameswilliams/${config.envName}/webiny/api-url}}`,
+        WEBINY_API_TOKEN: `{{resolve:secretsmanager:jameswilliams/${config.envName}/webiny/api-token:SecretString}}`,
+        RECAPTCHA_SECRET_KEY: `{{resolve:secretsmanager:jameswilliams/${config.envName}/recaptcha/secret-key:SecretString}}`,
+        COGNITO_USER_POOL_ID: `{{resolve:ssm:/jameswilliams/${config.envName}/cognito/user-pool-id}}`,
+        COGNITO_CLIENT_ID: `{{resolve:ssm:/jameswilliams/${config.envName}/cognito/client-id}}`,
+        FAN_PREFERENCES_TABLE: `{{resolve:ssm:/jameswilliams/${config.envName}/dynamodb/fan-preferences-table}}`,
+        FAN_DELETION_AUDIT_TABLE: `{{resolve:ssm:/jameswilliams/${config.envName}/dynamodb/fan-deletion-audit-table}}`,
+        KMS_KEY_ARN: `{{resolve:ssm:/jameswilliams/${config.envName}/kms/fan-data-key-arn}}`,
+        SES_FROM_EMAIL: `{{resolve:ssm:/jameswilliams/${config.envName}/ses/from-email}}`,
+        CONTACT_RECIPIENT_EMAIL: `{{resolve:ssm:/jameswilliams/${config.envName}/ses/contact-recipient-email}}`,
+        COOKIE_DOMAIN: config.envName === 'prod'
+          ? '{{resolve:ssm:/jameswilliams/prod/cookie-domain}}'
+          : config.domainName ?? 'd1nfcqgwk0mjlu.cloudfront.net',
+        NEXT_PUBLIC_APP_URL: config.envName === 'prod'
+          ? '{{resolve:ssm:/jameswilliams/prod/app-url}}'
+          : `https://${config.domainName ?? 'd1nfcqgwk0mjlu.cloudfront.net'}`,
       },
     });
 
@@ -115,9 +113,10 @@ export class InfraStack extends cdk.Stack {
     lambdaRole.addToPolicy(new iam.PolicyStatement({
       effect: iam.Effect.ALLOW,
       actions: ['ses:SendEmail', 'ses:SendRawEmail'],
-      resources: [
-        `arn:aws:ses:${this.region}:${this.account}:identity/jameswilliamsmusic.com`,
-      ],
+      resources: (config.envName === 'prod'
+        ? ['jameswilliamsmusic.com']
+        : ['jameswilliamsmusic.store', 'jameswilliamsmusic@gmail.com']
+      ).map(identity => `arn:aws:ses:${this.region}:${this.account}:identity/${identity}`),
     }));
 
     // --- API Gateway HTTP API ---
@@ -142,6 +141,8 @@ export class InfraStack extends cdk.Stack {
       // Only add www for prod
       if (config.envName === 'prod') {
         domainNames.push(`www.${config.domainName}`);
+      } else if (config.domainName === 'dev.jameswilliamsmusic.com') {
+        domainNames.push('dev.jameswilliamsmusic.store');
       }
     }
 
@@ -157,6 +158,20 @@ export class InfraStack extends cdk.Stack {
       ...(props.certificate && { certificate: props.certificate }),
       ...(domainNames && { domainNames }),
     });
+
+    if (config.envName === 'dev' && config.domainName === 'dev.jameswilliamsmusic.com' && props.certificate) {
+      const zone = route53.HostedZone.fromHostedZoneAttributes(this, 'PreviewZone', {
+        hostedZoneId: 'Z0707417X1MX9LVEEQHS',
+        zoneName: 'jameswilliamsmusic.com',
+      });
+      const preview = {
+        zone,
+        recordName: config.domainName,
+        target: route53.RecordTarget.fromAlias(new CloudFrontTarget(this.distribution)),
+      };
+      new route53.ARecord(this, 'PreviewIPv4', preview);
+      new route53.AaaaRecord(this, 'PreviewIPv6', preview);
+    }
 
     // --- Cognito User Pool ---
     this.userPool = new cognito.UserPool(this, 'UserPool', {

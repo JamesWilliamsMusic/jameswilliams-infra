@@ -13,7 +13,7 @@ export interface CertificateStackProps extends cdk.StackProps {
  * CloudFront requires certificates to be in us-east-1 regardless of where
  * other resources are deployed.
  *
- * DNS validation records must be added manually on GoDaddy after deployment.
+ * Retain the ACM validation CNAME in the authoritative DNS zone for renewal.
  */
 export class CertificateStack extends cdk.Stack {
   public readonly certificate: acm.ICertificate;
@@ -31,7 +31,7 @@ export class CertificateStack extends cdk.Stack {
 
     new cdk.CfnOutput(this, 'CertificateArn', {
       value: this.certificate.certificateArn,
-      description: 'ACM certificate ARN — add DNS validation CNAME records on Manage.get.store',
+      description: 'ACM certificate ARN — add DNS validation CNAME records in the authoritative DNS zone',
     });
   }
 }

@@ -471,6 +471,12 @@ export class WebinyDeployRoleStack extends cdk.Stack {
         roles: [this.deployRole],
       });
       metadata.addStatements(new iam.PolicyStatement({
+        actions: ['states:ListStateMachineVersions'],
+        resources: [
+          `arn:aws:states:ap-southeast-2:${this.account}:stateMachine:wby-background-task-sfn-e6093ff`,
+        ],
+      }));
+      metadata.addStatements(new iam.PolicyStatement({
         actions: [
           's3:GetBucketWebsite',
           's3:GetBucketVersioning',

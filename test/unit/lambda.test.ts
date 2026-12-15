@@ -62,9 +62,9 @@ describe('Lambda Function', () => {
     template.hasResourceProperties('AWS::Lambda::Function', {
       Environment: {
         Variables: Match.objectLike({
-          NODE_ENV: 'development',
-          WEBINY_API_URL: '',
-          WEBINY_API_TOKEN: '',
+          NODE_ENV: 'production',
+          WEBINY_API_URL: '{{resolve:ssm:/jameswilliams/dev/webiny/api-url}}',
+          WEBINY_API_TOKEN: '{{resolve:secretsmanager:jameswilliams/dev/webiny/api-token:SecretString}}',
         }),
       },
     });

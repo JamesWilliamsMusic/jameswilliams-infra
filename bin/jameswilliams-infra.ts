@@ -96,7 +96,7 @@ if (envName === 'dev' || envName === 'prod') {
   if (config.domainName) {
     const subjectAlternativeNames = envName === 'prod'
       ? [`www.${config.domainName}`]
-      : undefined;
+      : ['dev.jameswilliamsmusic.store'];
 
     const certStack = new CertificateStack(app, `${config.envName}-cert`, {
       env: { account: config.account, region: 'us-east-1' },

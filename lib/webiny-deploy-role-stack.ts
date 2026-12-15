@@ -438,6 +438,35 @@ export class WebinyDeployRoleStack extends cdk.Stack {
       resources: ['*'],
     }));
 
+    if (envName === 'prod') {
+      // Pulumi reads the existing Sydney network before updating its deployment tags.
+      this.deployRole.addToPolicy(new iam.PolicyStatement({
+        actions: [
+          'ec2:DescribeAvailabilityZones', 'ec2:DescribeVpcs', 'ec2:DescribeVpcAttribute',
+          'ec2:DescribeSubnets', 'ec2:DescribeRouteTables', 'ec2:DescribeInternetGateways',
+          'ec2:DescribeNatGateways', 'ec2:DescribeAddresses', 'ec2:DescribeTags',
+          'ec2:DescribeNetworkInterfaces', 'ec2:DescribeSecurityGroups',
+        ],
+        resources: ['*'],
+        conditions: { StringEquals: { 'aws:RequestedRegion': 'ap-southeast-2' } },
+      }));
+      this.deployRole.addToPolicy(new iam.PolicyStatement({
+        actions: ['ec2:CreateTags', 'ec2:DeleteTags'],
+        resources: [
+          'elastic-ip/eipalloc-076b26bf7cd3ffe42',
+          'vpc/vpc-026f8ec4ccb921ddb',
+          'internet-gateway/igw-0423c9afea04e0cba',
+          'subnet/subnet-0494ced1de97c5f21',
+          'subnet/subnet-0fd9c9dfdfee882ca',
+          'subnet/subnet-0e2958acb2217c67c',
+          'route-table/rtb-0289478ed9ac353fa',
+          'subnet/subnet-0a3cc97ca74ccabb5',
+          'natgateway/nat-0d783c421894969d2',
+          'route-table/rtb-01cfe8148c3c7b51d',
+        ].map(id => `arn:aws:ec2:ap-southeast-2:${this.account}:${id}`),
+      }));
+    }
+
     // Outputs
     new cdk.CfnOutput(this, 'WebinyDeployRoleArn', {
       value: this.deployRole.roleArn,

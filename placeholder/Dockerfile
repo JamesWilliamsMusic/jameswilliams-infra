@@ -1,3 +1,3 @@
-FROM amazon/aws-lambda-nodejs:20
+FROM amazon/aws-lambda-nodejs:22
 COPY index.mjs ${LAMBDA_TASK_ROOT}/
 CMD ["index.handler"]
